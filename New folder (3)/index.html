@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>پنل عملکرد | آکادمی سبحان صمدی</title>
+
+<!-- PWA -->
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="theme-color" content="#1e2a52">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="پنل منتورینگ">
+<link rel="apple-touch-icon" href="./icons/apple-touch-180.png">
+
+<!-- فونت فارسی -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+<!-- Tailwind -->
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    darkMode: 'class',
+    theme: {
+      extend: {
+        fontFamily: { sans: ['Vazirmatn', 'Tahoma', 'sans-serif'] },
+        colors: {
+          brand: { DEFAULT:'#10b981', 50:'#ecfdf5',400:'#34d399',500:'#10b981',600:'#059669',700:'#047857' },
+        }
+      }
+    }
+  }
+</script>
+
+<!-- خروجی PDF -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+<style>
+  :root{
+    --card:#ffffff; --card2:#f8fafc; --track:#e2e8f0; --line:#e5e9f0;
+    --bg:#f4f6f9; --ink:#0f172a; --muted:#64748b; --accent:#059669;
+  }
+  html.dark{
+    --card:#0f1720; --card2:#0b131b; --track:#1c2836; --line:#1e2b3a;
+    --bg:#070b10; --ink:#e6edf3; --muted:#8b98a5; --accent:#10b981;
+  }
+  html,body{background:var(--bg);color:var(--ink);}
+  *{-webkit-tap-highlight-color:transparent;}
+  ::-webkit-scrollbar{height:9px;width:9px;}
+  ::-webkit-scrollbar-thumb{background:var(--track);border-radius:9px;}
+  ::-webkit-scrollbar-track{background:transparent;}
+
+  .surface{background:var(--card);border:1px solid var(--line);}
+  .surface-2{background:var(--card2);border:1px solid var(--line);}
+
+  /* حلقه امتیاز (امضای بصری) */
+  .ring{position:relative;border-radius:50%;display:grid;place-items:center;
+    background:conic-gradient(var(--c) calc(var(--v)*3.6deg), var(--track) 0);
+    transition:background .7s cubic-bezier(.22,1,.36,1);}
+  .ring::after{content:"";position:absolute;inset:9px;border-radius:50%;background:var(--card);}
+  .ring>.core{position:relative;z-index:1;text-align:center;line-height:1;}
+
+  /* اسلایدرها */
+  input[type=range]{-webkit-appearance:none;appearance:none;height:6px;border-radius:6px;background:var(--track);outline:none;}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;height:20px;width:20px;border-radius:50%;
+    background:var(--accent);border:3px solid var(--card);box-shadow:0 0 0 1px var(--line);cursor:pointer;transition:transform .15s;}
+  input[type=range]::-webkit-slider-thumb:active{transform:scale(1.15);}
+  input[type=range]::-moz-range-thumb{height:16px;width:16px;border-radius:50%;background:var(--accent);border:3px solid var(--card);cursor:pointer;}
+
+  input,select,textarea{background:var(--card2);border:1px solid var(--line);color:var(--ink);}
+  input:focus,select,textarea:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);}
+  input[type=time]{color-scheme:light;}
+  html.dark input[type=time]{color-scheme:dark;}
+
+  .tab-btn.active{color:var(--accent);}
+  .tab-btn.active .tab-ind{transform:scaleX(1);}
+  .tab-ind{transform:scaleX(0);transform-origin:center;transition:transform .25s;}
+
+  .bar{background:var(--track);border-radius:5px;overflow:hidden;}
+  .bar>span{display:block;height:100%;background:var(--accent);border-radius:5px;transition:width .6s cubic-bezier(.22,1,.36,1);}
+
+  .fade{animation:fade .35s ease both;}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  #toast{transition:opacity .3s, transform .3s;}
+
+  @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important;}}
+</style>
+</head>
+
+<body class="font-sans min-h-screen antialiased">
+
+<!-- نوار بالا -->
+<header class="sticky top-0 z-30 backdrop-blur-lg" style="background:color-mix(in srgb, var(--bg) 82%, transparent);border-bottom:1px solid var(--line)">
+  <div class="max-w-6xl mx-auto px-4 h-16 flex items-center gap-3">
+    <div class="flex items-center gap-2.5 shrink-0">
+      <img src="data:image/png;base64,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" alt="آکادمی سبحان صمدی" class="h-10 w-auto object-contain shrink-0" style="filter:drop-shadow(0 1px 2px rgba(0,0,0,.2))">
+      <div class="leading-tight">
+        <div class="font-bold text-[15px]">پنل عملکرد منتورینگ</div>
+        <div class="text-[11px]" style="color:var(--muted)">آکادمی سبحان صمدی</div>
+      </div>
+    </div>
+
+    <div class="flex-1"></div>
+
+    <select id="weekSelect" data-action="switch-week" class="text-[13px] rounded-lg px-2.5 py-2 max-w-[160px] sm:max-w-[220px] cursor-pointer"></select>
+
+    <button id="installBtn" style="display:none;background:var(--accent)" class="items-center px-3 h-10 rounded-lg text-white text-[12px] font-bold shrink-0 hover:brightness-110 transition">نصب اپ</button>
+
+    <button data-action="theme" title="تغییر تم" class="w-10 h-10 rounded-lg surface grid place-items-center hover:brightness-110 transition shrink-0">
+      <span id="themeIcon">🌙</span>
+    </button>
+  </div>
+
+  <!-- تب‌ها -->
+  <nav class="max-w-6xl mx-auto px-2 overflow-x-auto">
+    <div id="tabs" class="flex items-center gap-1 min-w-max"></div>
+  </nav>
+</header>
+
+<main id="app" class="max-w-6xl mx-auto px-4 py-6"></main>
+
+<!-- مودال تنظیمات -->
+<div id="settingsModal" class="fixed inset-0 z-40 hidden items-center justify-center p-4" style="background:rgba(0,0,0,.55)">
+  <div class="surface rounded-2xl w-full max-w-md p-5 fade">
+    <div class="flex items-center justify-between mb-4">
+      <h3 class="font-bold text-lg">تنظیمات</h3>
+      <button data-action="close-settings" class="w-8 h-8 rounded-lg surface-2">✕</button>
+    </div>
+    <div class="space-y-3 text-sm">
+      <div>
+        <label class="block mb-1" style="color:var(--muted)">نام منتورها</label>
+        <div class="space-y-2">
+          <input id="mname0" class="w-full rounded-lg px-3 py-2" placeholder="منتور ۱">
+          <input id="mname1" class="w-full rounded-lg px-3 py-2" placeholder="منتور ۲">
+          <input id="mname2" class="w-full rounded-lg px-3 py-2" placeholder="منتور ۳">
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block mb-1" style="color:var(--muted)">روزهای کاری هفته</label>
+          <input id="workDays" type="number" min="1" max="7" class="w-full rounded-lg px-3 py-2">
+        </div>
+        <div>
+          <label class="block mb-1" style="color:var(--muted)">هدف پیام روزانه</label>
+          <input id="msgTarget" type="number" min="1" class="w-full rounded-lg px-3 py-2">
+        </div>
+      </div>
+      <button data-action="save-settings" class="w-full mt-2 py-2.5 rounded-lg text-white font-bold" style="background:var(--accent)">ذخیره تنظیمات</button>
+    </div>
+  </div>
+</div>
+
+<!-- توست -->
+<div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl text-white text-sm font-medium shadow-2xl opacity-0 pointer-events-none" style="background:var(--accent)"></div>
+
+<!-- ظرف نامرئی برای رندر PDF -->
+<div id="reportHolder" style="position:fixed;left:-9999px;top:0;"></div>
+
+<script>
+/* ============================================================
+   داده‌ها و ثابت‌ها
+============================================================ */
+const DAYS = [
+  {key:'sat', label:'شنبه'}, {key:'sun', label:'یکشنبه'}, {key:'mon', label:'دوشنبه'},
+  {key:'tue', label:'سه‌شنبه'}, {key:'wed', label:'چهارشنبه'}, {key:'thu', label:'پنجشنبه'},
+];
+const TABS = [
+  {key:'dash',   label:'داشبورد هفتگی', icon:'📊'},
+  {key:'daily',  label:'ثبت روزانه',    icon:'📝'},
+  {key:'leave',  label:'مرخصی',          icon:'🗓️'},
+  {key:'tasks',  label:'حافظه تسک‌ها',   icon:'📌'},
+  {key:'reports',label:'گزارش‌ها',        icon:'🗒️'},
+  {key:'archive',label:'آرشیو و PDF',   icon:'🗂️'},
+];
+const MANAGER = 'سبحان صمدی';
+const REPORTS = [
+  {key:'critical', label:'دانشجویان بحرانی', ph:'دانشجویانی که نیاز به پیگیری ویژه دارند…'},
+  {key:'needs',    label:'نیاز تیم', ph:'ابزار، آموزش یا منابعی که تیم به آن نیاز دارد…'},
+  {key:'topics',   label:'موضوعات پرتکرار دانشجوها', ph:'سؤالات و موضوعاتی که این هفته زیاد تکرار شد…'},
+  {key:'nextGoal', label:'هدف هفته بعد', ph:'مهم‌ترین اهداف و اولویت‌های هفته آینده…'},
+  {key:'done',     label:'اقدامات انجام‌شده در این هفته', ph:'خلاصه اقدامات و دستاوردهای این هفته…'},
+];
+const faDigits = '۰۱۲۳۴۵۶۷۸۹';
+const fa  = v => String(v ?? '').replace(/\d/g, d => faDigits[d]);
+const num = v => { const n = parseFloat(v); return isNaN(n) ? 0 : n; };
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const jalali = d => { try { return new Date(d).toLocaleDateString('fa-IR'); } catch(e){ return ''; } };
+
+/* ذخیره‌سازی مقاوم: LocalStorage با فالبک حافظه (برای محیط‌های محدود) */
+const store = (() => {
+  let mem = {}, ok = false;
+  try { localStorage.setItem('__p','1'); localStorage.removeItem('__p'); ok = true; } catch(e){}
+  return {
+    get:k => { if(ok){ try{ return localStorage.getItem(k); }catch(e){} } return mem[k] ?? null; },
+    set:(k,v) => { if(ok){ try{ localStorage.setItem(k,v); return; }catch(e){} } mem[k]=v; }
+  };
+})();
+const KEY = 'mentorPanel.v1';
+
+/* ============================================================
+   وضعیت برنامه
+============================================================ */
+let state;
+function defaultState(){
+  const w = newWeekObj(1);
+  return {
+    weeks: { [w.id]: w },
+    currentWeekId: w.id,
+    weekCounter: 1,
+    activeTab: 'dash',
+    activeDay: 'sat',
+    settings: {
+      theme: 'dark',
+      mentors: [
+        {id:'m1', name:'منتور ۱'},
+        {id:'m2', name:'منتور ۲'},
+        {id:'m3', name:'منتور ۳'},
+      ],
+      workingDays: 6,
+      msgTarget: 110,
+    }
+  };
+}
+function newWeekObj(n){
+  const id = 'w_' + Date.now() + '_' + Math.random().toString(36).slice(2,6);
+  return { id, label:`هفته ${n} — ${jalali(Date.now())}`, createdAt: Date.now(), data:{}, tasks:[], reports:{} };
+}
+function load(){
+  const raw = store.get(KEY);
+  if(raw){ try{ state = JSON.parse(raw); }catch(e){ state = defaultState(); } }
+  else state = defaultState();
+  if(!state.weeks || !Object.keys(state.weeks).length) state = defaultState();
+  if(!state.weeks[state.currentWeekId]) state.currentWeekId = Object.keys(state.weeks)[0];
+}
+function save(){ store.set(KEY, JSON.stringify(state)); }
+const week = () => state.weeks[state.currentWeekId];
+const mentors = () => state.settings.mentors;
+
+/* رکورد پیش‌فرض (فقط برای نمایش، بدون ذخیره) */
+function blank(){ return { status:'present', startTime:'09:00', messages:'', speed:'', tone:8, accuracy:8, planB:'', planBDone:false }; }
+function peek(mid, day){ const w = week(); return (w.data[mid] && w.data[mid][day]) || blank(); }
+
+/* دسترسی/ایجاد رکورد یک منتور در یک روز (ذخیره می‌شود) */
+function cell(mid, day){
+  const w = week();
+  w.data[mid] = w.data[mid] || {};
+  if(!w.data[mid][day]) w.data[mid][day] = blank();
+  return w.data[mid][day];
+}
+
+/* ============================================================
+   محاسبات آماری
+============================================================ */
+function statsOf(mid){
+  const cfg = state.settings, w = week();
+  const wd = cfg.workingDays || 6;
+  const rows = DAYS.map(d => (w.data[mid]||{})[d.key]).filter(Boolean);
+  const leaveDays = rows.filter(r => r.status === 'leave').length;
+  const presentDays = Math.max(0, wd - leaveDays);            // حضور = روزهای کاری منهای مرخصی
+  const data = rows.filter(r => r.status === 'present' && String(r.messages).trim() !== ''); // روزهای دارای دیتا
+  const dataDays = data.length;
+  const totalMessages = data.reduce((s,r)=>s+num(r.messages),0);
+  const mean = a => a.length ? a.reduce((x,y)=>x+y,0)/a.length : 0;
+  const avgMessages = dataDays ? totalMessages/dataDays : 0;
+  const speeds = data.map(r=>num(r.speed)).filter(v=>v>0);
+  const avgSpeed = mean(speeds);
+  const avgTone = mean(data.map(r=>num(r.tone)));
+  const avgAcc  = mean(data.map(r=>num(r.accuracy)));
+  const planBDone = data.filter(r=>r.planBDone).length;
+  const planBRate = dataDays ? planBDone/dataDays : 0;
+
+  const FAST=3, SLOW=15;
+  const speedNorm = speeds.length ? clamp((SLOW-avgSpeed)/(SLOW-FAST),0,1) : 0;
+  const attRate = clamp(presentDays/wd,0,1);
+
+  const comp = {
+    tone:  (avgTone/10)*20,
+    acc:   (avgAcc/10)*20,
+    vol:   clamp(avgMessages/(cfg.msgTarget||110),0,1)*20,
+    speed: speedNorm*15,
+    att:   attRate*15,
+    plan:  planBRate*10,
+  };
+  const total = Math.round(comp.tone+comp.acc+comp.vol+comp.speed+comp.att+comp.plan);
+  return {presentDays,leaveDays,dataDays,totalMessages,avgMessages,avgSpeed,avgTone,avgAcc,planBDone,planBRate,comp,total,
+    daily: DAYS.map(d => ({day:d, rec:(w.data[mid]||{})[d.key]}))};
+}
+function teamStats(){
+  const all = mentors().map(m => ({m, s:statsOf(m.id)}));
+  const scores = all.map(a=>a.s.total);
+  const team = Math.round(scores.reduce((a,b)=>a+b,0) / (all.length||1));
+  const messages = all.reduce((s,a)=>s+a.s.totalMessages,0);
+  const withData = all.filter(a=>a.s.dataDays>0);
+  const avg = f => withData.length ? withData.reduce((s,a)=>s+f(a.s),0)/withData.length : 0;
+  return {all, team, messages, avgSpeed:avg(s=>s.avgSpeed), avgTone:avg(s=>s.avgTone), avgAcc:avg(s=>s.avgAcc)};
+}
+function grade(s){
+  if(s>=90) return {t:'عالی', c:'#10b981'};
+  if(s>=75) return {t:'خوب', c:'#22c55e'};
+  if(s>=60) return {t:'قابل قبول', c:'#f59e0b'};
+  return {t:'نیازمند بهبود', c:'#f43f5e'};
+}
+
+/* ============================================================
+   اجزای رابط کاربری (توابع سازنده HTML)
+============================================================ */
+const el = h => { const t=document.createElement('template'); t.innerHTML=h.trim(); return t.content.firstElementChild; };
+
+function ringHTML(score, size=118){
+  const g = grade(score);
+  return `<div class="ring shrink-0" style="width:${size}px;height:${size}px;--v:${score};--c:${g.c}">
+    <div class="core">
+      <div class="text-3xl font-extrabold" style="color:${g.c}">${fa(score)}</div>
+      <div class="text-[11px]" style="color:var(--muted)">از ۱۰۰</div>
+    </div>
+  </div>`;
+}
+function compBar(label, val, max){
+  const pct = Math.round((val/max)*100);
+  return `<div class="flex items-center gap-2 text-[12px]">
+    <span class="w-16 shrink-0" style="color:var(--muted)">${label}</span>
+    <div class="bar flex-1 h-2"><span style="width:${pct}%"></span></div>
+    <span class="w-10 text-left tabular-nums font-medium">${fa(val.toFixed(1))}</span>
+  </div>`;
+}
+
+/* ---------- تب داشبورد ---------- */
+function viewDash(){
+  const t = teamStats();
+  const g = grade(t.team);
+  const hasData = t.all.some(a=>a.s.dataDays>0);
+
+  const hero = `
+  <section class="surface rounded-2xl p-5 sm:p-6 fade">
+    <div class="flex flex-col sm:flex-row items-center gap-6">
+      ${ringHTML(t.team, 132)}
+      <div class="flex-1 w-full">
+        <div class="flex items-center gap-2 mb-1">
+          <h2 class="text-lg font-bold">امتیاز کل تیم</h2>
+          <span class="text-[11px] px-2 py-0.5 rounded-full text-white" style="background:${g.c}">${g.t}</span>
+        </div>
+        <p class="text-[13px] mb-4" style="color:var(--muted)">میانگین عملکرد ${fa(mentors().length)} منتور در ${week().label}</p>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          ${kpi('مجموع پیام‌ها', fa(t.messages))}
+          ${kpi('میانگین سرعت', fa(t.avgSpeed.toFixed(1))+' دقیقه')}
+          ${kpi('میانگین لحن', fa(t.avgTone.toFixed(1))+'/۱۰')}
+          ${kpi('میانگین دقت', fa(t.avgAcc.toFixed(1))+'/۱۰')}
+        </div>
+      </div>
+    </div>
+  </section>`;
+
+  const cards = t.all.map(({m,s}) => mentorCard(m,s)).join('');
+
+  const empty = hasData ? '' : `<div class="surface-2 rounded-xl p-4 text-center text-[13px] mt-4" style="color:var(--muted)">
+    هنوز داده‌ای برای این هفته ثبت نشده. از تب «ثبت روزانه» شروع کنید.</div>`;
+
+  return `<div class="space-y-5">${hero}${empty}
+    <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">${cards}</div></div>`;
+}
+function kpi(label, val){
+  return `<div class="surface-2 rounded-xl px-3 py-2.5">
+    <div class="text-[11px] mb-0.5" style="color:var(--muted)">${label}</div>
+    <div class="text-base font-bold tabular-nums">${val}</div>
+  </div>`;
+}
+function mentorCard(m, s){
+  const g = grade(s.total);
+  const maxMsg = Math.max(state.settings.msgTarget, ...s.daily.map(d=>num(d.rec?.messages)), 1);
+  const spark = s.daily.map(d=>{
+    const on = d.rec && d.rec.status==='present' && String(d.rec.messages).trim()!=='';
+    const leave = d.rec && d.rec.status==='leave';
+    const h = on ? clamp((num(d.rec.messages)/maxMsg)*100, 6, 100) : (leave ? 16 : 4);
+    const c = on ? 'var(--accent)' : (leave ? '#f43f5e' : 'var(--track)');
+    return `<div class="flex-1 flex flex-col items-center gap-1">
+      <div class="w-full flex items-end justify-center" style="height:38px">
+        <div style="width:70%;height:${h}%;background:${c};border-radius:4px 4px 0 0;transition:height .5s"></div>
+      </div>
+      <span class="text-[9px]" style="color:var(--muted)">${d.day.label.slice(0,2)}</span>
+    </div>`;
+  }).join('');
+
+  return `<section class="surface rounded-2xl p-4 fade">
+    <div class="flex items-center gap-4 mb-4">
+      ${ringHTML(s.total, 92)}
+      <div class="flex-1 min-w-0">
+        <div class="flex items-center gap-2">
+          <h3 class="font-bold truncate">${m.name}</h3>
+          <span class="text-[10px] px-1.5 py-0.5 rounded-full text-white shrink-0" style="background:${g.c}">${g.t}</span>
+        </div>
+        <div class="text-[12px] mt-1 flex flex-wrap gap-x-3 gap-y-0.5" style="color:var(--muted)">
+          <span>حاضر: <b style="color:var(--ink)">${fa(s.presentDays)}</b> روز</span>
+          <span>مرخصی: <b style="color:var(--ink)">${fa(s.leaveDays)}</b></span>
+          <span>پیام: <b style="color:var(--ink)">${fa(s.totalMessages)}</b></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex items-end gap-1 mb-4 px-1">${spark}</div>
+
+    <div class="space-y-1.5 mb-3">
+      ${compBar('لحن', s.comp.tone, 20)}
+      ${compBar('دقت', s.comp.acc, 20)}
+      ${compBar('حجم', s.comp.vol, 20)}
+      ${compBar('سرعت', s.comp.speed, 15)}
+      ${compBar('حضور', s.comp.att, 15)}
+      ${compBar('پلن بی', s.comp.plan, 10)}
+    </div>
+    <div class="grid grid-cols-3 gap-2 text-center text-[11px]">
+      ${mini('سرعت', s.avgSpeed? fa(s.avgSpeed.toFixed(1))+'د' : '—')}
+      ${mini('لحن', fa(s.avgTone.toFixed(1)))}
+      ${mini('دقت', fa(s.avgAcc.toFixed(1)))}
+    </div>
+  </section>`;
+}
+function mini(l,v){ return `<div class="surface-2 rounded-lg py-1.5"><div style="color:var(--muted)">${l}</div><div class="font-bold tabular-nums text-[13px]">${v}</div></div>`; }
+
+/* ---------- تب ثبت روزانه ---------- */
+function viewDaily(){
+  const chips = DAYS.map(d => {
+    const act = d.key===state.activeDay;
+    return `<button data-action="day" data-day="${d.key}"
+      class="px-3.5 py-2 rounded-xl text-[13px] font-medium whitespace-nowrap transition ${act?'text-white shadow':'surface-2'}"
+      style="${act?'background:var(--accent)':''}">${d.label}</button>`;
+  }).join('');
+
+  const forms = mentors().map(m => dailyForm(m)).join('');
+
+  return `<div class="space-y-4">
+    <div class="surface rounded-2xl p-3 fade">
+      <div class="text-[12px] mb-2 px-1" style="color:var(--muted)">روز مورد نظر را انتخاب کنید — تغییرات به‌صورت خودکار ذخیره می‌شوند</div>
+      <div class="flex gap-2 overflow-x-auto pb-1">${chips}</div>
+    </div>
+    <div class="grid gap-4 lg:grid-cols-3">${forms}</div>
+  </div>`;
+}
+function dailyForm(m){
+  const d = state.activeDay;
+  const r = peek(m.id, d);
+  const onLeave = r.status==='leave';
+  const A = f => `data-field="${f}" data-mentor="${m.id}" data-day="${d}"`;
+
+  return `<section class="surface rounded-2xl p-4 fade">
+    <div class="flex items-center justify-between mb-3">
+      <h3 class="font-bold">${m.name}</h3>
+      <div class="flex rounded-lg overflow-hidden text-[12px] surface-2" style="border:1px solid var(--line)">
+        <button data-action="status" data-mentor="${m.id}" data-day="${d}" data-val="present"
+          class="px-3 py-1.5 ${!onLeave?'text-white':''}" style="${!onLeave?'background:var(--accent)':''}">حاضر</button>
+        <button data-action="status" data-mentor="${m.id}" data-day="${d}" data-val="leave"
+          class="px-3 py-1.5 ${onLeave?'text-white':''}" style="${onLeave?'background:#f43f5e':''}">مرخصی</button>
+      </div>
+    </div>
+
+    <div class="${onLeave?'opacity-40 pointer-events-none select-none':''} space-y-3.5 text-[13px]">
+      <div class="grid grid-cols-2 gap-3">
+        <label class="block">
+          <span class="block mb-1" style="color:var(--muted)">ساعت شروع کار</span>
+          <input type="time" ${A('startTime')} value="${r.startTime||''}" class="w-full rounded-lg px-3 py-2">
+        </label>
+        <label class="block">
+          <span class="block mb-1" style="color:var(--muted)">میانگین سرعت (دقیقه)</span>
+          <input type="number" min="0" step="0.5" ${A('speed')} value="${r.speed}" placeholder="مثلاً ۵" class="w-full rounded-lg px-3 py-2 tabular-nums">
+        </label>
+      </div>
+
+      <label class="block">
+        <span class="block mb-1" style="color:var(--muted)">تعداد پیام‌های پاسخ‌داده‌شده</span>
+        <input type="number" min="0" ${A('messages')} value="${r.messages}" placeholder="۱۰۰ تا ۱۲۰" class="w-full rounded-lg px-3 py-2 tabular-nums">
+      </label>
+
+      <div>
+        <div class="flex justify-between mb-1"><span style="color:var(--muted)">امتیاز لحن</span><b class="tabular-nums" data-echo="tone-${m.id}">${fa(r.tone)}</b></div>
+        <input type="range" min="1" max="10" ${A('tone')} value="${r.tone}" class="w-full" oninput="document.querySelector('[data-echo=tone-${m.id}]').textContent=fa(this.value)">
+      </div>
+      <div>
+        <div class="flex justify-between mb-1"><span style="color:var(--muted)">دقت علمی</span><b class="tabular-nums" data-echo="acc-${m.id}">${fa(r.accuracy)}</b></div>
+        <input type="range" min="1" max="10" ${A('accuracy')} value="${r.accuracy}" class="w-full" oninput="document.querySelector('[data-echo=acc-${m.id}]').textContent=fa(this.value)">
+      </div>
+
+      <div class="surface-2 rounded-xl p-3">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-[12px] font-medium" style="color:var(--muted)">پلن بی (اقدام مازاد)</span>
+          <label class="flex items-center gap-1.5 cursor-pointer text-[12px]">
+            <input type="checkbox" ${A('planBDone')} ${r.planBDone?'checked':''} class="w-4 h-4 accent-emerald-500">
+            انجام شد
+          </label>
+        </div>
+        <input type="text" ${A('planB')} value="${(r.planB||'').replace(/"/g,'&quot;')}" placeholder="عنوان تسک فرعی امروز…" class="w-full rounded-lg px-3 py-2 text-[13px]">
+      </div>
+    </div>
+    ${onLeave?'<div class="text-[12px] mt-3 text-center" style="color:#f43f5e">این روز به‌عنوان مرخصی ثبت شد و از روزهای فعال کسر می‌شود.</div>':''}
+  </section>`;
+}
+
+/* ---------- تب حضور و غیاب ---------- */
+function viewLeave(){
+  const wd = state.settings.workingDays || 6;
+  const head = DAYS.map(d=>`<th class="py-2 px-1 font-medium text-center text-[12px]">${d.label}</th>`).join('');
+  const rows = mentors().map(m => {
+    const s = statsOf(m.id);
+    const cells = DAYS.map(d=>{
+      const r = (week().data[m.id]||{})[d.key];
+      const leave = r && r.status==='leave';
+      return `<td class="text-center py-2 px-1">
+        <button data-action="leave-toggle" data-mentor="${m.id}" data-day="${d.key}"
+          class="w-full min-w-[52px] py-1.5 rounded-lg text-[11px] font-medium transition"
+          style="${leave?'background:#f43f5e;color:#fff':'background:var(--card2);color:var(--muted);border:1px solid var(--line)'}">
+          ${leave?'مرخصی':'حاضر'}</button></td>`;
+    }).join('');
+    return `<tr style="border-top:1px solid var(--line)">
+      <td class="py-2 pe-2 font-medium whitespace-nowrap text-[13px]">${m.name}</td>
+      ${cells}
+      <td class="text-center font-bold tabular-nums text-[13px]" style="color:#f43f5e">${fa(s.leaveDays)}</td>
+    </tr>`;
+  }).join('');
+
+  const totals = mentors().map(m=>{
+    let lv=0;
+    Object.values(state.weeks).forEach(w=>DAYS.forEach(d=>{ const r=(w.data[m.id]||{})[d.key]; if(r&&r.status==='leave') lv++; }));
+    return {m,lv};
+  });
+
+  return `<div class="space-y-5 fade">
+    <section class="surface rounded-2xl p-4">
+      <h2 class="font-bold mb-1">ثبت مرخصی — ${week().label}</h2>
+      <p class="text-[12px] mb-4" style="color:var(--muted)">همه منتورها به‌صورت پیش‌فرض حاضرند. تنها روزهای مرخصیِ هماهنگ‌شده را ثبت کنید؛ روی هر روز بزنید تا بین «حاضر» و «مرخصی» جابه‌جا شود.</p>
+      <div class="overflow-x-auto">
+        <table class="w-full min-w-max">
+          <thead><tr style="color:var(--muted)">
+            <th class="text-right pe-2 py-2 font-medium text-[12px]">منتور</th>${head}
+            <th class="px-1 font-medium text-[12px]">جمع مرخصی</th>
+          </tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="surface rounded-2xl p-4">
+      <h3 class="font-bold mb-3">مجموع مرخصی در کل آرشیو (${fa(Object.keys(state.weeks).length)} هفته)</h3>
+      <div class="grid gap-3 sm:grid-cols-3">
+        ${totals.map(t=>`<div class="surface-2 rounded-xl p-3 flex items-center justify-between">
+          <span class="font-medium">${t.m.name}</span>
+          <span class="text-[13px]">مرخصی: <b class="tabular-nums" style="color:#f43f5e">${fa(t.lv)}</b> روز</span>
+        </div>`).join('')}
+      </div>
+    </section>
+  </div>`;
+}
+
+/* ---------- تب گزارش‌ها ---------- */
+function viewReports(){
+  const rp = week().reports = week().reports || {};
+  const esc = s => String(s||'').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+  const fields = REPORTS.map(f=>`
+    <section class="surface rounded-2xl p-4 fade">
+      <label class="block font-bold mb-2">${f.label}</label>
+      <textarea data-report="${f.key}" rows="4" placeholder="${f.ph}"
+        class="w-full rounded-xl px-3.5 py-3 text-[13px] leading-7 resize-y">${esc(rp[f.key])}</textarea>
+    </section>`).join('');
+  return `<div class="space-y-4">
+    <div class="surface-2 rounded-xl px-4 py-3 text-[12px] fade" style="color:var(--muted)">این یادداشت‌ها برای هر هفته جداگانه ذخیره می‌شوند و در انتهای گزارش PDF درج می‌گردند. تغییرات خودکار ذخیره می‌شود.</div>
+    ${fields}
+  </div>`;
+}
+
+/* ---------- تب تسک‌ها ---------- */
+const TASK_STATES = [
+  {key:'todo', label:'انجام نشده', c:'#64748b'},
+  {key:'doing', label:'در حال انجام', c:'#f59e0b'},
+  {key:'done', label:'انجام شده', c:'#10b981'},
+];
+function viewTasks(){
+  const tasks = week().tasks;
+  const count = k => tasks.filter(t=>t.status===k).length;
+
+  const list = tasks.length ? tasks.map(t=>{
+    const st = TASK_STATES.find(s=>s.key===t.status) || TASK_STATES[0];
+    const btns = TASK_STATES.map(s=>`<button data-action="task-status" data-id="${t.id}" data-val="${s.key}"
+      class="px-2.5 py-1 rounded-lg text-[11px] font-medium transition ${t.status===s.key?'text-white':'surface-2'}"
+      style="${t.status===s.key?`background:${s.c}`:`color:var(--muted)`}">${s.label}</button>`).join('');
+    return `<div class="surface-2 rounded-xl p-3 flex items-center gap-3 fade">
+      <span class="w-2 h-2 rounded-full shrink-0" style="background:${st.c}"></span>
+      <span class="flex-1 text-[13px] ${t.status==='done'?'line-through opacity-60':''}">${(t.title||'').replace(/</g,'&lt;')}</span>
+      <div class="flex gap-1">${btns}</div>
+      <button data-action="del-task" data-id="${t.id}" class="w-7 h-7 rounded-lg grid place-items-center shrink-0" style="color:#f43f5e">✕</button>
+    </div>`;
+  }).join('') : `<div class="text-center text-[13px] py-6" style="color:var(--muted)">تسکی ثبت نشده است.</div>`;
+
+  return `<div class="space-y-4 fade">
+    <section class="surface rounded-2xl p-4">
+      <h2 class="font-bold mb-1">حافظه تسک‌ها</h2>
+      <p class="text-[12px] mb-4" style="color:var(--muted)">ثبت سریع دستورات مدیر آکادمی (${MANAGER}). تسک‌های «انجام شده» به‌صورت خودکار در گزارش PDF به‌عنوان دستاورد هفتگی درج می‌شوند.</p>
+      <div class="flex gap-2">
+        <input id="taskInput" type="text" placeholder="عنوان تسک جدید…" class="flex-1 rounded-xl px-3.5 py-2.5 text-[13px]"
+          onkeydown="if(event.key==='Enter')document.querySelector('[data-action=add-task]').click()">
+        <button data-action="add-task" class="px-4 rounded-xl text-white font-bold shrink-0" style="background:var(--accent)">افزودن</button>
+      </div>
+    </section>
+
+    <section class="surface rounded-2xl p-4">
+      <div class="flex gap-2 mb-4 text-[12px]">
+        ${TASK_STATES.map(s=>`<span class="px-2.5 py-1 rounded-full surface-2">${s.label}: <b class="tabular-nums">${fa(count(s.key))}</b></span>`).join('')}
+      </div>
+      <div class="space-y-2">${list}</div>
+    </section>
+  </div>`;
+}
+
+/* ---------- تب آرشیو ---------- */
+function viewArchive(){
+  const opts = Object.values(state.weeks).sort((a,b)=>b.createdAt-a.createdAt);
+  const list = opts.map(w=>`<div class="surface-2 rounded-xl p-3 flex items-center gap-3 ${w.id===state.currentWeekId?'ring-2':''}" style="${w.id===state.currentWeekId?'--tw-ring-color:var(--accent)':''}">
+    <div class="flex-1">
+      <div class="font-medium text-[13px]">${w.label} ${w.id===state.currentWeekId?'<span class="text-[10px] px-1.5 py-0.5 rounded-full text-white" style="background:var(--accent)">جاری</span>':''}</div>
+      <div class="text-[11px]" style="color:var(--muted)">ایجاد: ${jalali(w.createdAt)}</div>
+    </div>
+    <button data-action="open-week" data-id="${w.id}" class="px-3 py-1.5 rounded-lg text-[12px] surface" style="border:1px solid var(--line)">باز کردن</button>
+    ${Object.keys(state.weeks).length>1?`<button data-action="del-week" data-id="${w.id}" class="w-8 h-8 rounded-lg grid place-items-center" style="color:#f43f5e">🗑</button>`:''}
+  </div>`).join('');
+
+  return `<div class="space-y-4 fade">
+    <section class="surface rounded-2xl p-5">
+      <h2 class="font-bold mb-1">تولید گزارش رسمی</h2>
+      <p class="text-[12px] mb-4" style="color:var(--muted)">خروجی PDF یک‌صفحه‌ای فارسی از هفته جاری برای ارسال به مدیریت.</p>
+      <div class="flex flex-wrap gap-2">
+        <button data-action="gen-pdf" class="px-5 py-2.5 rounded-xl text-white font-bold shadow-lg" style="background:linear-gradient(135deg,var(--accent),#0ea5e9)">تولید گزارش هفتگی PDF</button>
+        <button data-action="new-week" class="px-4 py-2.5 rounded-xl surface-2 font-medium">شروع هفته جدید</button>
+        <button data-action="open-settings" class="px-4 py-2.5 rounded-xl surface-2 font-medium">تنظیمات</button>
+      </div>
+    </section>
+
+    <section class="surface rounded-2xl p-4">
+      <h3 class="font-bold mb-3">آرشیو هفته‌ها</h3>
+      <div class="space-y-2">${list}</div>
+    </section>
+  </div>`;
+}
+
+/* ============================================================
+   رندر اصلی
+============================================================ */
+function render(){
+  // تم
+  document.documentElement.classList.toggle('dark', state.settings.theme==='dark');
+  document.getElementById('themeIcon').textContent = state.settings.theme==='dark' ? '☀️' : '🌙';
+
+  // انتخاب هفته
+  const ws = document.getElementById('weekSelect');
+  ws.innerHTML = Object.values(state.weeks).sort((a,b)=>b.createdAt-a.createdAt)
+    .map(w=>`<option value="${w.id}" ${w.id===state.currentWeekId?'selected':''}>${w.label}</option>`).join('');
+
+  // تب‌ها
+  document.getElementById('tabs').innerHTML = TABS.map(t=>{
+    const act = t.key===state.activeTab;
+    return `<button data-action="tab" data-tab="${t.key}" class="tab-btn relative px-3.5 py-3 text-[13px] font-medium whitespace-nowrap ${act?'active':''}" style="${act?'':'color:var(--muted)'}">
+      <span class="me-1">${t.icon}</span>${t.label}
+      <span class="tab-ind absolute bottom-0 inset-x-2 h-0.5 rounded-full" style="background:var(--accent)"></span>
+    </button>`;
+  }).join('');
+
+  // محتوا
+  const map = {dash:viewDash, daily:viewDaily, leave:viewLeave, tasks:viewTasks, reports:viewReports, archive:viewArchive};
+  document.getElementById('app').innerHTML = (map[state.activeTab]||viewDash)();
+  save();
+}
+
+/* ============================================================
+   رویدادها
+============================================================ */
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.opacity='1'; t.style.transform='translate(-50%,0)';
+  clearTimeout(t._t);
+  t._t = setTimeout(()=>{ t.style.opacity='0'; t.style.transform='translate(-50%,8px)'; }, 1600);
+}
+
+document.addEventListener('click', e=>{
+  const b = e.target.closest('[data-action]');
+  if(!b) return;
+  const a = b.dataset.action;
+
+  if(a==='theme'){ state.settings.theme = state.settings.theme==='dark'?'light':'dark'; render(); }
+  else if(a==='tab'){ state.activeTab = b.dataset.tab; render(); }
+  else if(a==='day'){ state.activeDay = b.dataset.day; render(); }
+  else if(a==='status'){ cell(b.dataset.mentor, b.dataset.day).status = b.dataset.val; render(); }
+  else if(a==='leave-toggle'){ const r=cell(b.dataset.mentor,b.dataset.day); r.status = r.status==='leave'?'present':'leave'; render(); }
+  else if(a==='switch-week' || a==='open-week'){ /* handled by change / below */ if(a==='open-week'){ state.currentWeekId=b.dataset.id; state.activeTab='dash'; render(); } }
+  else if(a==='new-week'){
+    state.weekCounter++;
+    const w = newWeekObj(state.weekCounter);
+    state.weeks[w.id]=w; state.currentWeekId=w.id; state.activeTab='daily';
+    render(); toast('هفته جدید ایجاد شد');
+  }
+  else if(a==='del-week'){
+    if(Object.keys(state.weeks).length<=1) return;
+    if(confirm('این هفته و تمام داده‌هایش حذف شود؟')){
+      delete state.weeks[b.dataset.id];
+      if(state.currentWeekId===b.dataset.id) state.currentWeekId=Object.keys(state.weeks)[0];
+      render(); toast('هفته حذف شد');
+    }
+  }
+  else if(a==='add-task'){
+    const inp = document.getElementById('taskInput');
+    const v = inp.value.trim();
+    if(!v) return;
+    week().tasks.unshift({id:'t_'+Date.now(), title:v, status:'todo'});
+    render(); toast('تسک اضافه شد');
+  }
+  else if(a==='task-status'){
+    const t = week().tasks.find(x=>x.id===b.dataset.id); if(t){ t.status=b.dataset.val; render(); }
+  }
+  else if(a==='del-task'){
+    week().tasks = week().tasks.filter(x=>x.id!==b.dataset.id); render();
+  }
+  else if(a==='open-settings'){ openSettings(); }
+  else if(a==='close-settings'){ document.getElementById('settingsModal').classList.add('hidden'); document.getElementById('settingsModal').classList.remove('flex'); }
+  else if(a==='save-settings'){ saveSettings(); }
+  else if(a==='gen-pdf'){ generatePDF(); }
+});
+
+document.addEventListener('change', e=>{
+  const t = e.target;
+  if(t.id==='weekSelect'){ state.currentWeekId=t.value; state.activeTab='dash'; render(); return; }
+  const f = t.dataset.field;
+  if(f){
+    const r = cell(t.dataset.mentor, t.dataset.day);
+    r[f] = t.type==='checkbox' ? t.checked : t.value;
+    save();
+    if(state.activeTab==='daily') toast('ذخیره شد');
+  }
+});
+// ذخیره لحظه‌ای برای input متنی/عددی/رنج بدون رندر مجدد (حفظ فوکوس)
+document.addEventListener('input', e=>{
+  const t = e.target, f = t.dataset.field;
+  const rk = t.dataset.report;
+  if(rk){ (week().reports = week().reports || {})[rk] = t.value; save(); return; }
+  if(f && t.type!=='checkbox'){
+    const r = cell(t.dataset.mentor, t.dataset.day);
+    r[f] = t.value; save();
+  }
+});
+
+/* ---------- تنظیمات ---------- */
+function openSettings(){
+  const s = state.settings;
+  document.getElementById('mname0').value = s.mentors[0].name;
+  document.getElementById('mname1').value = s.mentors[1].name;
+  document.getElementById('mname2').value = s.mentors[2].name;
+  document.getElementById('workDays').value = s.workingDays;
+  document.getElementById('msgTarget').value = s.msgTarget;
+  const m = document.getElementById('settingsModal');
+  m.classList.remove('hidden'); m.classList.add('flex');
+}
+function saveSettings(){
+  const s = state.settings;
+  s.mentors[0].name = document.getElementById('mname0').value.trim() || 'منتور ۱';
+  s.mentors[1].name = document.getElementById('mname1').value.trim() || 'منتور ۲';
+  s.mentors[2].name = document.getElementById('mname2').value.trim() || 'منتور ۳';
+  s.workingDays = clamp(parseInt(document.getElementById('workDays').value)||6,1,7);
+  s.msgTarget = Math.max(1, parseInt(document.getElementById('msgTarget').value)||110);
+  document.getElementById('settingsModal').classList.add('hidden');
+  document.getElementById('settingsModal').classList.remove('flex');
+  render(); toast('تنظیمات ذخیره شد');
+}
+
+/* ============================================================
+   تولید PDF (قالب رسمی یک‌صفحه‌ای، لایت برای چاپ)
+============================================================ */
+function buildReport(){
+  const w = week(), t = teamStats(), g = grade(t.team);
+  const done = w.tasks.filter(x=>x.status==='done');
+  const rp = w.reports || {};
+  const NAVY='#1e2a52', GOLD='#c9a24a';
+  const esc = s => String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+  const rows = t.all.map(({m,s})=>{
+    const gg = grade(s.total);
+    return `<tr style="border-bottom:1px solid #e5e9f0">
+      <td style="padding:9px 8px;font-weight:700">${m.name}</td>
+      <td style="text-align:center">${fa(s.presentDays)}</td>
+      <td style="text-align:center;color:#e11d48">${fa(s.leaveDays)}</td>
+      <td style="text-align:center">${fa(s.totalMessages)}</td>
+      <td style="text-align:center">${s.avgSpeed?fa(s.avgSpeed.toFixed(1)):'—'}</td>
+      <td style="text-align:center">${fa(s.avgTone.toFixed(1))}</td>
+      <td style="text-align:center">${fa(s.avgAcc.toFixed(1))}</td>
+      <td style="text-align:center;font-weight:800;color:${gg.c}">${fa(s.total)}</td>
+      <td style="text-align:center;font-size:11px">${gg.t}</td>
+    </tr>`;
+  }).join('');
+
+  const tasksHTML = done.length
+    ? `<div style="display:flex;flex-wrap:wrap;gap:5px 20px">${done.map(x=>`<div style="flex:0 0 46%;font-size:12.5px;line-height:1.7">• ${esc(x.title)}</div>`).join('')}</div>`
+    : `<div style="color:#94a3b8;font-size:12.5px">موردی ثبت نشده است.</div>`;
+
+  const repItems = REPORTS.filter(f=>(rp[f.key]||'').trim()).map(f=>`
+    <div style="page-break-inside:avoid;margin-bottom:10px">
+      <div style="font-weight:700;font-size:13px;color:${NAVY};margin-bottom:4px">${f.label}</div>
+      <div style="font-size:12.5px;line-height:1.85;color:#334155;border:1px solid #e5e9f0;border-radius:10px;padding:9px 12px;background:#f8fafc">${esc(rp[f.key]).replace(/\n/g,'<br>')}</div>
+    </div>`).join('');
+  const reportsBlock = repItems ? `
+    <div style="margin-top:22px;font-weight:800;font-size:15px;border-right:4px solid ${GOLD};padding-right:8px">گزارش‌های تکمیلی هفته</div>
+    <div style="margin-top:10px">${repItems}</div>` : '';
+
+  return `
+  <div style="width:794px;background:#fff;color:#0f172a;font-family:Vazirmatn,Tahoma,sans-serif;direction:rtl;padding:34px 40px 28px;box-sizing:border-box">
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid ${NAVY};padding-bottom:15px">
+      <div style="display:flex;align-items:center;gap:13px">
+        <img src="data:image/png;base64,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" style="height:58px;width:auto"/>
+        <div>
+          <div style="font-size:21px;font-weight:800">گزارش عملکرد هفتگی تیم منتورینگ</div>
+          <div style="color:#64748b;font-size:13px;margin-top:4px">آکادمی سبحان صمدی · ${w.label}</div>
+        </div>
+      </div>
+      <div style="text-align:left;font-size:12px;color:#64748b;line-height:1.9">
+        <div>تاریخ تولید: ${jalali(Date.now())}</div>
+        <div>خطاب به: مدیریت (${MANAGER})</div>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:16px;margin-top:20px">
+      <div style="flex:0 0 148px;border:1px solid #e5e9f0;border-radius:14px;padding:16px;text-align:center;background:#f8fafc">
+        <div style="font-size:12px;color:#64748b">امتیاز کل تیم</div>
+        <div style="font-size:44px;font-weight:800;color:${g.c};line-height:1.15">${fa(t.team)}</div>
+        <div style="font-size:12px;color:#64748b">از ۱۰۰ · ${g.t}</div>
+      </div>
+      <div style="flex:1;display:flex;flex-wrap:wrap;gap:10px">
+        ${[['مجموع پیام‌های هفته',fa(t.messages)],['میانگین سرعت پاسخ',fa(t.avgSpeed.toFixed(1))+' دقیقه'],['میانگین لحن',fa(t.avgTone.toFixed(1))+' از ۱۰'],['میانگین دقت علمی',fa(t.avgAcc.toFixed(1))+' از ۱۰']]
+          .map(([l,v])=>`<div style="flex:0 0 calc(50% - 5px);border:1px solid #e5e9f0;border-radius:12px;padding:11px 14px;box-sizing:border-box">
+            <div style="font-size:11.5px;color:#64748b">${l}</div>
+            <div style="font-size:18px;font-weight:800;margin-top:2px">${v}</div></div>`).join('')}
+      </div>
+    </div>
+
+    <div style="margin-top:22px;font-weight:800;font-size:15px;border-right:4px solid ${GOLD};padding-right:8px">جدول عملکرد منتورها</div>
+    <table style="width:100%;border-collapse:collapse;margin-top:10px;font-size:12.5px">
+      <thead><tr style="background:#f1f5f9;color:#334155">
+        <th style="padding:9px 8px;text-align:right">منتور</th>
+        <th>روز حاضر</th><th>مرخصی</th><th>مجموع پیام</th><th>می. سرعت</th><th>لحن</th><th>دقت</th><th>امتیاز</th><th>وضعیت</th>
+      </tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+
+    <div style="margin-top:22px;font-weight:800;font-size:15px;border-right:4px solid ${GOLD};padding-right:8px">دستاوردهای هفتگی (تسک‌های انجام‌شده)</div>
+    <div style="margin-top:10px;border:1px solid #e5e9f0;border-radius:12px;padding:13px 16px">${tasksHTML}</div>
+
+    ${reportsBlock}
+
+    <div style="margin-top:24px;padding-top:13px;border-top:1px solid #e5e9f0;display:flex;justify-content:space-between;color:#94a3b8;font-size:11.5px">
+      <div>تهیه‌شده توسط پنل عملکرد تیم منتورینگ — آکادمی سبحان صمدی</div>
+      <div>تهیه و پایش: تیم منتورینگ</div>
+    </div>
+  </div>`;
+}
+
+async function generatePDF(){
+  const old = document.getElementById('pdfStage'); if(old) old.remove();
+  const stage = el(`<div id="pdfStage" style="position:fixed;inset:0;z-index:99999;background:rgba(3,7,12,.74);display:flex;align-items:center;justify-content:center">
+    <div style="background:#fff;color:#0f172a;font-family:Vazirmatn,Tahoma,sans-serif;padding:14px 22px;border-radius:12px;font-size:14px;box-shadow:0 10px 40px rgba(0,0,0,.4)">در حال تولید گزارش PDF…</div>
+  </div>`);
+  document.body.appendChild(stage);
+
+  // رندر گزارش روی صفحه (نه خارج از دید) تا html2canvas کامل بگیرد
+  const mount = el(`<div style="position:fixed;top:0;left:0;width:794px;background:#fff;z-index:99990"></div>`);
+  mount.innerHTML = buildReport();
+  document.body.appendChild(mount);
+  const node = mount.firstElementChild;
+  window.scrollTo(0,0);
+
+  try{ if(document.fonts && document.fonts.ready) await document.fonts.ready; }catch(e){}
+  await new Promise(r=>setTimeout(r,200)); // فرصت برای چیدمان و بارگذاری تصویر لوگو
+
+  const opt = {
+    margin:0,
+    filename:`گزارش-هفتگی-${jalali(Date.now()).replace(/\//g,'-')}.pdf`,
+    image:{type:'jpeg', quality:0.98},
+    html2canvas:{ scale:2, useCORS:true, backgroundColor:'#ffffff', windowWidth:900, scrollX:0, scrollY:0 },
+    jsPDF:{ unit:'px', format:[794,1123], orientation:'portrait', hotfixes:['px_scaling'] },
+    pagebreak:{ mode:['css','legacy'] }
+  };
+  try{
+    await html2pdf().set(opt).from(node).save();
+    toast('گزارش PDF آماده شد ✓');
+  }catch(err){ console.error(err); toast('خطا در تولید PDF'); }
+  finally{ mount.remove(); stage.remove(); }
+}
+
+/* ============================================================
+   شروع
+============================================================ */
+load();
+render();
+</script>
+<!-- ثبت Service Worker و مدیریت نصب -->
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(err => console.warn('SW:', err));
+  });
+}
+let deferredPrompt = null;
+const $install = () => document.getElementById('installBtn');
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault(); deferredPrompt = e;
+  const b = $install(); if (b) b.style.display = 'inline-flex';
+});
+document.addEventListener('click', async e => {
+  if (!e.target.closest('#installBtn')) return;
+  if (deferredPrompt) {
+    deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    const b = $install(); if (b) b.style.display = 'none';
+  } else {
+    alert('برای نصب روی iPhone/iPad:\n۱) در سافاری دکمه اشتراک‌گذاری (Share) را بزنید.\n۲) گزینه «Add to Home Screen» را انتخاب کنید.');
+  }
+});
+window.addEventListener('appinstalled', () => { const b = $install(); if (b) b.style.display = 'none'; });
+// iOS از beforeinstallprompt پشتیبانی نمی‌کند؛ اگر داخل اپ نصب‌شده نیستیم، دکمه راهنما را نشان بده
+(function () {
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+  if (isIOS && !standalone) { const b = $install(); if (b) b.style.display = 'inline-flex'; }
+})();
+</script>
+</body>
+</html>
